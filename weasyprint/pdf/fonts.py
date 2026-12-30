@@ -23,7 +23,11 @@ class Font:
     def __init__(self, pango_font, description, font_size):
         self.hb_font = pango.pango_font_get_hb_font(pango_font)
         self.hb_face = get_pango_font_hb_face(pango_font)
-        self.index = harfbuzz.hb_face_get_index(self.hb_face)
+        # FreeType stores the selected named-instance index of a variable
+        # font in the high 16 bits of its face index. HarfBuzz can expose
+        # that combined value for a face inside a collection, while fontTools
+        # expects only the collection's face number in the low 16 bits.
+        self.index = harfbuzz.hb_face_get_index(self.hb_face) & 0xFFFF
 
         self.font_size = font_size
         self.style = pango.pango_font_description_get_style(description)

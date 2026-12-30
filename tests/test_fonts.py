@@ -2,7 +2,7 @@
 
 import gc
 
-from weasyprint import CSS
+from weasyprint import CSS, HTML
 from weasyprint.pdf.fonts import Font
 from weasyprint.text.ffi import ffi, gobject, pango
 from weasyprint.text.fonts import FontConfiguration
@@ -197,3 +197,18 @@ def test_woff_simple():
     assert span1.width == span3.width
     # the default font does not match the loaded fonts
     assert span1.width != span4.width
+
+
+@assert_no_logs
+def test_variable_font_collection(tmp_path):
+    """Variable fonts in a TTC expose named-instance bits in the face index."""
+    css = CSS(string='''
+      @font-face {
+        src: url(weasyprint-variable.ttc);
+        font-family: weasyprint-variable;
+      }
+      body { font-family: weasyprint-variable }
+    ''', base_url=BASE_URL)
+    document = HTML(string='<p>abc 中文测试</p>').render(stylesheets=[css])
+    document.write_pdf(tmp_path / 'variable-font.pdf')
+    assert (tmp_path / 'variable-font.pdf').read_bytes().startswith(b'%PDF-')
